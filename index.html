@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlTag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="pageTitle">صورة ممتازة - MegaPic</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            transition: all 0.3s ease;
+        }
+        .drop-zone {
+            border: 2px dashed #3b82f6;
+            transition: all 0.3s ease;
+        }
+        .drop-zone.dragover {
+            background-color: #eff6ff;
+            border-color: #1d4ed8;
+            transform: scale(1.01);
+        }
+        canvas {
+            display: none;
+        }
+        .transparent-bg {
+            background-image: 
+                linear-gradient(45deg, #e5e7eb 25%, transparent 25%), 
+                linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #e5e7eb 75%), 
+                linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- Language Switcher & Header -->
+        <div class="flex justify-between items-start mb-6">
+            <div class="flex-grow text-center md:text-right" id="headerText">
+                <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-2" data-key="appTitle">صورة ممتازة</h1>
+                <p class="text-slate-600" data-key="appSubtitle">قم بتغيير الأبعاد، التحويل بين الصيغ، وتجهيز أيقونات التطبيقات في ثوانٍ</p>
+            </div>
+            <button id="langToggle" class="bg-white border border-slate-200 px-4 py-2 rounded-lg shadow-sm hover:bg-slate-50 font-bold text-blue-600 transition-all active:scale-95">
+                English
+            </button>
+        </div>
+
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Side: Controls -->
+            <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <div id="dropZone" class="drop-zone rounded-xl p-8 text-center cursor-pointer mb-6">
+                    <div id="uploadPrompt">
+                        <svg class="w-12 h-12 mx-auto text-blue-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <p class="text-lg font-semibold text-slate-700" data-key="dropText">اسحب الصورة هنا أو اضغط للاختيار</p>
+                        <p class="text-sm text-slate-500 mt-1" data-key="supportText">يدعم JPG, PNG, WEBP</p>
+                    </div>
+                    <div id="fileInfo" class="hidden">
+                        <p class="font-semibold text-blue-600 truncate" id="fileName"></p>
+                        <button onclick="resetApp()" class="text-xs text-red-500 underline mt-2" data-key="changeImg">تغيير الصورة</button>
+                    </div>
+                    <input type="file" id="fileInput" class="hidden" accept="image/*">
+                </div>
+
+                <div id="controls" class="space-y-6 opacity-50 pointer-events-none">
+                    <!-- Dimensions -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1" data-key="widthLabel">العرض (بكسل)</label>
+                            <input type="number" id="widthInput" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1" data-key="heightLabel">الارتفاع (بكسل)</label>
+                            <input type="number" id="heightInput" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-3 text-right rtl:text-right ltr:text-left">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="aspectRatio" checked class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <label for="aspectRatio" class="text-sm text-slate-600" data-key="aspectLabel">الحفاظ على نسبة الأبعاد</label>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="transparentBg" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <label for="transparentBg" class="text-sm text-slate-600 font-semibold text-blue-700" data-key="transLabel">خلفية شفافة (لصيغ PNG/WEBP)</label>
+                        </div>
+                    </div>
+
+                    <!-- Presets -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2" data-key="presetsTitle">قوالب جاهزة (أيقونات المتاجر)</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <button onclick="applyPreset(1024, 1024)" class="px-2 py-2 text-[10px] bg-slate-100 hover:bg-slate-200 rounded-md transition border border-slate-200">App Store</button>
+                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-slate-100 hover:bg-slate-200 rounded-md transition border border-slate-200">Google Play</button>
+                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-orange-50 hover:bg-orange-100 rounded-md transition border border-orange-200">Amazon</button>
+                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-green-50 hover:bg-green-100 rounded-md transition border border-green-200">OPPO Market</button>
+                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-blue-50 hover:bg-blue-100 rounded-md transition border border-blue-200">Samsung</button>
+                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-orange-50 hover:bg-orange-100 rounded-md transition border border-orange-200">Xiaomi</button>
+                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-blue-50 hover:bg-blue-100 rounded-md transition border border-blue-200">VIVO Store</button>
+                        </div>
+                    </div>
+
+                    <!-- Format -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2" data-key="formatLabel">صيغة الحفظ</label>
+                        <select id="formatSelect" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="image/png" data-key="pngOpt">PNG (يدعم الشفافية)</option>
+                            <option value="image/webp" data-key="webpOpt">WEBP (يدعم الشفافية)</option>
+                            <option value="image/jpeg" data-key="jpgOpt">JPEG (لا يدعم الشفافية)</option>
+                        </select>
+                    </div>
+
+                    <!-- Quality -->
+                    <div id="qualityContainer">
+                        <div class="flex justify-between mb-1">
+                            <label class="text-sm font-medium text-slate-700" data-key="qualityLabel">الجودة</label>
+                            <span id="qualityVal" class="text-sm text-blue-600 font-bold">90%</span>
+                        </div>
+                        <input type="range" id="qualityInput" min="1" max="100" value="90" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+
+                    <button id="downloadBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span data-key="downloadBtn">تحميل الصورة المعدلة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Side: Preview -->
+            <div class="lg:col-span-7">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-full flex flex-col">
+                    <h2 class="text-xl font-semibold text-slate-800 mb-4" data-key="previewTitle">المعاينة المباشرة</h2>
+                    <div id="previewContainer" class="flex-grow flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 relative min-h-[300px]">
+                        <p id="noPreviewText" class="text-slate-400" data-key="noPreview">لا توجد صورة للمعاينة حالياً</p>
+                        <img id="previewImg" class="max-w-full max-h-full object-contain shadow-lg hidden z-10">
+                        <div id="transparencyGrid" class="absolute inset-0 hidden"></div>
+                    </div>
+                    <div id="stats" class="mt-4 grid grid-cols-2 gap-4 hidden">
+                        <div class="bg-blue-50 p-3 rounded-lg text-center">
+                            <p class="text-xs text-blue-600" data-key="dimStats">الأبعاد الحالية</p>
+                            <p id="currDimensions" class="font-bold text-slate-700">-</p>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg text-center">
+                            <p class="text-xs text-green-600" data-key="sizeStats">الحجم التقريبي</p>
+                            <p id="currSize" class="font-bold text-slate-700">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <canvas id="mainCanvas"></canvas>
+    </div>
+
+    <script>
+        const translations = {
+            ar: {
+                appTitle: "صورة ممتازة",
+                appSubtitle: "قم بتغيير الأبعاد، التحويل بين الصيغ، وتجهيز أيقونات التطبيقات في ثوانٍ",
+                dropText: "اسحب الصورة هنا أو اضغط للاختيار",
+                supportText: "يدعم JPG, PNG, WEBP",
+                changeImg: "تغيير الصورة",
+                widthLabel: "العرض (بكسل)",
+                heightLabel: "الارتفاع (بكسل)",
+                aspectLabel: "الحفاظ على نسبة الأبعاد",
+                transLabel: "خلفية شفافة (لصيغ PNG/WEBP)",
+                presetsTitle: "قوالب جاهزة (أيقونات المتاجر)",
+                formatLabel: "صيغة الحفظ",
+                pngOpt: "PNG (يدعم الشفافية)",
+                webpOpt: "WEBP (يدعم الشفافية)",
+                jpgOpt: "JPEG (لا يدعم الشفافية)",
+                qualityLabel: "الجودة",
+                downloadBtn: "تحميل الصورة المعدلة",
+                previewTitle: "المعاينة المباشرة",
+                noPreview: "لا توجد صورة للمعاينة حالياً",
+                dimStats: "الأبعاد الحالية",
+                sizeStats: "الحجم التقريبي"
+            },
+            en: {
+                appTitle: "MegaPic",
+                appSubtitle: "Resize dimensions, convert formats, and prepare app icons in seconds",
+                dropText: "Drag image here or click to select",
+                supportText: "Supports JPG, PNG, WEBP",
+                changeImg: "Change Image",
+                widthLabel: "Width (px)",
+                heightLabel: "Height (px)",
+                aspectLabel: "Maintain Aspect Ratio",
+                transLabel: "Transparent Background (PNG/WEBP)",
+                presetsTitle: "Quick Presets (Store Icons)",
+                formatLabel: "Output Format",
+                pngOpt: "PNG (Supports Transparency)",
+                webpOpt: "WEBP (Supports Transparency)",
+                jpgOpt: "JPEG (No Transparency)",
+                qualityLabel: "Quality",
+                downloadBtn: "Download Edited Image",
+                previewTitle: "Live Preview",
+                noPreview: "No image to preview yet",
+                dimStats: "Current Dimensions",
+                sizeStats: "Approx. Size"
+            }
+        };
+
+        let currentLang = 'ar';
+        const langToggle = document.getElementById('langToggle');
+
+        langToggle.onclick = () => {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            updateLanguage();
+        };
+
+        function updateLanguage() {
+            const htmlTag = document.getElementById('htmlTag');
+            htmlTag.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            htmlTag.lang = currentLang;
+            
+            langToggle.innerText = currentLang === 'ar' ? 'English' : 'العربية';
+
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if (translations[currentLang][key]) {
+                    el.innerText = translations[currentLang][key];
+                }
+            });
+            
+            // Adjust header alignment
+            const headerText = document.getElementById('headerText');
+            if(currentLang === 'en') {
+                headerText.classList.replace('md:text-right', 'md:text-left');
+            } else {
+                headerText.classList.replace('md:text-left', 'md:text-right');
+            }
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const widthInput = document.getElementById('widthInput');
+        const heightInput = document.getElementById('heightInput');
+        const aspectRatioBox = document.getElementById('aspectRatio');
+        const transparentBgBox = document.getElementById('transparentBg');
+        const qualityInput = document.getElementById('qualityInput');
+        const qualityVal = document.getElementById('qualityVal');
+        const formatSelect = document.getElementById('formatSelect');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const previewImg = document.getElementById('previewImg');
+        const transparencyGrid = document.getElementById('transparencyGrid');
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let originalImg = new Image();
+        let ratio = 1;
+
+        dropZone.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        };
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) handleFile(file);
+        });
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalImg.src = e.target.result;
+                originalImg.onload = () => setupEditor(file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setupEditor(name) {
+            document.getElementById('uploadPrompt').classList.add('hidden');
+            document.getElementById('fileInfo').classList.remove('hidden');
+            document.getElementById('fileName').innerText = name;
+            document.getElementById('controls').classList.remove('opacity-50', 'pointer-events-none');
+            document.getElementById('noPreviewText').classList.add('hidden');
+            document.getElementById('stats').classList.remove('hidden');
+            previewImg.classList.remove('hidden');
+
+            widthInput.value = originalImg.width;
+            heightInput.value = originalImg.height;
+            ratio = originalImg.width / originalImg.height;
+
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const w = parseInt(widthInput.value) || 1;
+            const h = parseInt(heightInput.value) || 1;
+            const quality = qualityInput.value / 100;
+            const format = formatSelect.value;
+            const isTransparent = transparentBgBox.checked && (format === 'image/png' || format === 'image/webp');
+
+            canvas.width = w;
+            canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+            
+            if (!isTransparent) {
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, w, h);
+                transparencyGrid.classList.add('hidden');
+            } else {
+                transparencyGrid.classList.remove('hidden');
+                transparencyGrid.classList.add('transparent-bg');
+            }
+
+            ctx.drawImage(originalImg, 0, 0, w, h);
+
+            const dataUrl = canvas.toDataURL(format, quality);
+            previewImg.src = dataUrl;
+            document.getElementById('currDimensions').innerText = `${w} × ${h}`;
+            
+            const head = 'data:' + format + ';base64,';
+            const sizeInBytes = (dataUrl.length - head.length) * 3 / 4;
+            document.getElementById('currSize').innerText = (sizeInBytes / 1024).toFixed(1) + ' KB';
+
+            const qualityContainer = document.getElementById('qualityContainer');
+            if (format === 'image/png') {
+                qualityContainer.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                qualityContainer.classList.remove('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        widthInput.oninput = () => {
+            if (aspectRatioBox.checked) heightInput.value = Math.round(widthInput.value / ratio);
+            updatePreview();
+        };
+
+        heightInput.oninput = () => {
+            if (aspectRatioBox.checked) widthInput.value = Math.round(heightInput.value * ratio);
+            updatePreview();
+        };
+
+        qualityInput.oninput = () => {
+            qualityVal.innerText = qualityInput.value + '%';
+            updatePreview();
+        };
+
+        formatSelect.onchange = updatePreview;
+        transparentBgBox.onchange = updatePreview;
+
+        function applyPreset(w, h) {
+            widthInput.value = w;
+            heightInput.value = h;
+            updatePreview();
+        }
+
+        function resetApp() {
+            location.reload();
+        }
+
+        downloadBtn.onclick = () => {
+            const link = document.createElement('a');
+            const format = formatSelect.value.split('/')[1];
+            link.download = `MegaPic-${Date.now()}.${format}`;
+            link.href = previewImg.src;
+            link.click();
+        };
+    </script>
+</body>
+</html>
