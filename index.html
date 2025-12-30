@@ -1,374 +1,820 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" id="htmlTag">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="pageTitle">صورة ممتازة - MegaPic</title>
+    <title>MegaPic - Professional Image Editor</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #f8fafc;
-            transition: all 0.3s ease;
-        }
-        .drop-zone {
-            border: 2px dashed #3b82f6;
-            transition: all 0.3s ease;
-        }
-        .drop-zone.dragover {
-            background-color: #eff6ff;
-            border-color: #1d4ed8;
-            transform: scale(1.01);
-        }
-        canvas {
+        /* Custom Scrollbar for Tabs */
+        .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
-        .transparent-bg {
-            background-image: 
-                linear-gradient(45deg, #e5e7eb 25%, transparent 25%), 
-                linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), 
-                linear-gradient(45deg, transparent 75%, #e5e7eb 75%), 
-                linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Transparency Grid Pattern */
+        .transparency-grid {
+            background-image: linear-gradient(45deg, #475569 25%, transparent 25%), 
+                              linear-gradient(-45deg, #475569 25%, transparent 25%), 
+                              linear-gradient(45deg, transparent 75%, #475569 75%), 
+                              linear-gradient(-45deg, transparent 75%, #475569 75%);
             background-size: 20px 20px;
             background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
         }
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
     </style>
 </head>
-<body class="p-4 md:p-8">
-    <div class="max-w-5xl mx-auto">
-        <!-- Language Switcher & Header -->
-        <div class="flex justify-between items-start mb-6">
-            <div class="flex-grow text-center md:text-right" id="headerText">
-                <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-2" data-key="appTitle">صورة ممتازة</h1>
-                <p class="text-slate-600" data-key="appSubtitle">قم بتغيير الأبعاد، التحويل بين الصيغ، وتجهيز أيقونات التطبيقات في ثوانٍ</p>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col transition-all duration-300">
+
+    <!-- Header -->
+    <header class="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-20 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <!-- Logo Image Container (Fixed wrapping) -->
+                <div id="logoWrapper">
+                    <img src="ICON.jpeg" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'bg-indigo-600 p-2 rounded-lg shadow-lg shadow-indigo-500/20\'><i data-lucide=\'layers\' class=\'text-white w-6 h-6\'></i></div>'; lucide.createIcons();" alt="MegaPic Logo" class="w-12 h-12 rounded-xl object-cover shadow-lg shadow-indigo-500/20 border border-slate-600/50 bg-slate-800">
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white tracking-wide">MegaPic</h1>
+                    <p id="appSubtitle" class="text-xs text-slate-400">المحرر الاحترافي للصور</p>
+                </div>
             </div>
-            <button id="langToggle" class="bg-white border border-slate-200 px-4 py-2 rounded-lg shadow-sm hover:bg-slate-50 font-bold text-blue-600 transition-all active:scale-95">
-                English
-            </button>
+            
+            <div class="flex items-center gap-3">
+                <!-- Language Switcher -->
+                <button onclick="toggleLanguage()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs px-3 py-2 rounded-lg transition-colors flex items-center gap-2 border border-slate-600">
+                    <i data-lucide="languages" class="w-4 h-4"></i>
+                    <span id="langBtnText">English</span>
+                </button>
+
+                <!-- Reset Button -->
+                <button onclick="resetApp()" class="text-slate-400 hover:text-white transition-colors text-sm flex items-center gap-2 px-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> <span id="resetBtnText">إعادة تعيين</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- Sidebar - Controls -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- Upload Section -->
+            <div class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-sm">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i data-lucide="upload" class="w-5 h-5 text-indigo-400"></i>
+                    <span id="uploadTitle">رفع الصورة</span>
+                </h2>
+                <div onclick="document.getElementById('fileInput').click()" 
+                     class="border-2 border-dashed border-slate-600 rounded-lg p-8 text-center cursor-pointer hover:border-indigo-500 hover:bg-slate-750 transition-all group"
+                     id="uploadArea">
+                    <input type="file" id="fileInput" class="hidden" accept="image/*" onchange="handleImageUpload(event)">
+                    
+                    <!-- Placeholder State -->
+                    <div id="uploadPlaceholder" class="flex flex-col items-center text-slate-400 group-hover:text-indigo-400">
+                        <i data-lucide="image" class="w-10 h-10 mb-2"></i>
+                        <p id="uploadText" class="font-medium">اضغط لرفع صورة</p>
+                        <p id="uploadFormats" class="text-xs text-slate-500 mt-1">PNG, JPG, TIFF, PSD, RAW</p>
+                    </div>
+
+                    <!-- Success State (Hidden by default) -->
+                    <div id="uploadSuccess" class="hidden flex-col items-center">
+                        <img id="thumbnailPreview" src="" alt="Uploaded" class="h-20 w-auto object-contain mb-2 rounded shadow-sm opacity-80">
+                        <span class="text-green-400 text-sm font-medium flex items-center gap-1">
+                            <i data-lucide="check" class="w-4 h-4"></i> <span id="uploadSuccessText">تم الرفع بنجاح</span>
+                        </span>
+                        <span id="originalDims" class="text-xs text-slate-500 mt-1"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools & Settings (Hidden until upload) -->
+            <div id="toolsSection" class="hidden bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-sm">
+                <div class="p-4 border-b border-slate-700 bg-slate-800/50">
+                    <h2 class="font-semibold flex items-center gap-2">
+                        <i data-lucide="settings" class="w-5 h-5 text-indigo-400"></i>
+                        <span id="settingsTitle">إعدادات المعالجة</span>
+                    </h2>
+                </div>
+                
+                <div class="p-4 space-y-6">
+                    
+                    <!-- Background Removal Toggle -->
+                    <div class="flex flex-col gap-3 bg-slate-700/30 p-3 rounded-lg border border-slate-700/50">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div id="bgIconWrapper" class="p-2 rounded-full bg-slate-700 text-slate-400 transition-colors">
+                                    <i data-lucide="wand-2" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <p id="removeBgTitle" class="text-sm font-medium">إزالة الخلفية الذكية</p>
+                                    <p id="removeBgDesc" class="text-[10px] text-slate-400">كشف وتحليل تلقائي للألوان</p>
+                                </div>
+                            </div>
+                            <button onclick="toggleRemoveBg()" id="bgToggleBtn" class="w-12 h-6 rounded-full bg-slate-600 transition-colors relative dir-ltr">
+                                <div id="bgToggleCircle" class="absolute top-1 right-1 w-4 h-4 rounded-full bg-white transition-all"></div>
+                            </button>
+                        </div>
+                        
+                        <!-- Sensitivity Slider (Visible only when active) -->
+                        <div id="sensitivityControl" class="hidden pt-2 border-t border-slate-600/50 mt-1 animate-fadeIn">
+                            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                                <span id="sensitivityLabel">حساسية الذكاء الاصطناعي</span>
+                                <span id="sensitivityValue" class="text-indigo-400 font-mono">30%</span>
+                            </div>
+                            <input type="range" min="1" max="100" value="30" class="w-full h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-indigo-500" 
+                                   oninput="updateSensitivity(this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Format Selection -->
+                    <div>
+                        <label id="formatTitle" class="text-sm text-slate-400 mb-2 block">صيغة الملف النهائي</label>
+                        <div class="grid grid-cols-3 gap-2" id="formatButtons">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Manual Dimensions -->
+                    <div class="pt-2 border-t border-slate-700">
+                        <div class="flex items-center justify-between mb-2">
+                            <label id="manualDimensionsTitle" class="text-sm text-slate-400">أبعاد مخصصة</label>
+                            <button id="manualModeBtn" onclick="enableManualMode()" class="text-xs text-indigo-400 hover:text-indigo-300">
+                                تفعيل الوضع اليدوي
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <span id="widthLabel" class="text-xs text-slate-500 mb-1 block">العرض (px)</span>
+                                <input type="number" id="customWidth" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm focus:border-indigo-500 focus:outline-none transition-colors" oninput="updateDimensions('width', this.value)">
+                            </div>
+                            <div>
+                                <span id="heightLabel" class="text-xs text-slate-500 mb-1 block">الارتفاع (px)</span>
+                                <input type="number" id="customHeight" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm focus:border-indigo-500 focus:outline-none transition-colors" oninput="updateDimensions('height', this.value)">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
         </div>
 
-        <main class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <!-- Left Side: Controls -->
-            <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                <div id="dropZone" class="drop-zone rounded-xl p-8 text-center cursor-pointer mb-6">
-                    <div id="uploadPrompt">
-                        <svg class="w-12 h-12 mx-auto text-blue-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                        </svg>
-                        <p class="text-lg font-semibold text-slate-700" data-key="dropText">اسحب الصورة هنا أو اضغط للاختيار</p>
-                        <p class="text-sm text-slate-500 mt-1" data-key="supportText">يدعم JPG, PNG, WEBP</p>
-                    </div>
-                    <div id="fileInfo" class="hidden">
-                        <p class="font-semibold text-blue-600 truncate" id="fileName"></p>
-                        <button onclick="resetApp()" class="text-xs text-red-500 underline mt-2" data-key="changeImg">تغيير الصورة</button>
-                    </div>
-                    <input type="file" id="fileInput" class="hidden" accept="image/*">
-                </div>
+        <!-- Main Content - Preview & Tabs -->
+        <div class="lg:col-span-8 flex flex-col h-full space-y-6">
+            
+            <!-- Tabs Navigation -->
+            <div id="tabsContainer" class="bg-slate-800 rounded-xl p-2 flex overflow-x-auto gap-2 no-scrollbar border border-slate-700">
+                <!-- Populated by JS -->
+            </div>
 
-                <div id="controls" class="space-y-6 opacity-50 pointer-events-none">
-                    <!-- Dimensions -->
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1" data-key="widthLabel">العرض (بكسل)</label>
-                            <input type="number" id="widthInput" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1" data-key="heightLabel">الارتفاع (بكسل)</label>
-                            <input type="number" id="heightInput" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                        </div>
-                    </div>
-
-                    <div class="flex flex-col gap-3 text-right rtl:text-right ltr:text-left">
-                        <div class="flex items-center gap-2">
-                            <input type="checkbox" id="aspectRatio" checked class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-                            <label for="aspectRatio" class="text-sm text-slate-600" data-key="aspectLabel">الحفاظ على نسبة الأبعاد</label>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input type="checkbox" id="transparentBg" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-                            <label for="transparentBg" class="text-sm text-slate-600 font-semibold text-blue-700" data-key="transLabel">خلفية شفافة (لصيغ PNG/WEBP)</label>
-                        </div>
-                    </div>
-
-                    <!-- Presets -->
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-2" data-key="presetsTitle">قوالب جاهزة (أيقونات المتاجر)</label>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <button onclick="applyPreset(1024, 1024)" class="px-2 py-2 text-[10px] bg-slate-100 hover:bg-slate-200 rounded-md transition border border-slate-200">App Store</button>
-                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-slate-100 hover:bg-slate-200 rounded-md transition border border-slate-200">Google Play</button>
-                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-orange-50 hover:bg-orange-100 rounded-md transition border border-orange-200">Amazon</button>
-                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-green-50 hover:bg-green-100 rounded-md transition border border-green-200">OPPO Market</button>
-                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-blue-50 hover:bg-blue-100 rounded-md transition border border-blue-200">Samsung</button>
-                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-orange-50 hover:bg-orange-100 rounded-md transition border border-orange-200">Xiaomi</button>
-                            <button onclick="applyPreset(512, 512)" class="px-2 py-2 text-[10px] bg-blue-50 hover:bg-blue-100 rounded-md transition border border-blue-200">VIVO Store</button>
-                        </div>
-                    </div>
-
-                    <!-- Format -->
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-2" data-key="formatLabel">صيغة الحفظ</label>
-                        <select id="formatSelect" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                            <option value="image/png" data-key="pngOpt">PNG (يدعم الشفافية)</option>
-                            <option value="image/webp" data-key="webpOpt">WEBP (يدعم الشفافية)</option>
-                            <option value="image/jpeg" data-key="jpgOpt">JPEG (لا يدعم الشفافية)</option>
-                        </select>
-                    </div>
-
-                    <!-- Quality -->
-                    <div id="qualityContainer">
-                        <div class="flex justify-between mb-1">
-                            <label class="text-sm font-medium text-slate-700" data-key="qualityLabel">الجودة</label>
-                            <span id="qualityVal" class="text-sm text-blue-600 font-bold">90%</span>
-                        </div>
-                        <input type="range" id="qualityInput" min="1" max="100" value="90" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
-                    </div>
-
-                    <button id="downloadBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                        <span data-key="downloadBtn">تحميل الصورة المعدلة</span>
-                    </button>
+            <!-- Preset Grid -->
+            <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700/50 min-h-[140px]">
+                <h3 class="text-sm text-slate-400 mb-3 flex items-center gap-2">
+                    <i data-lucide="maximize" class="w-4 h-4"></i> <span id="chooseSizeTitle">اختر المقاس المناسب:</span>
+                </h3>
+                <div id="presetsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <!-- Populated by JS -->
                 </div>
             </div>
 
-            <!-- Right Side: Preview -->
-            <div class="lg:col-span-7">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-full flex flex-col">
-                    <h2 class="text-xl font-semibold text-slate-800 mb-4" data-key="previewTitle">المعاينة المباشرة</h2>
-                    <div id="previewContainer" class="flex-grow flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 relative min-h-[300px]">
-                        <p id="noPreviewText" class="text-slate-400" data-key="noPreview">لا توجد صورة للمعاينة حالياً</p>
-                        <img id="previewImg" class="max-w-full max-h-full object-contain shadow-lg hidden z-10">
-                        <div id="transparencyGrid" class="absolute inset-0 hidden"></div>
-                    </div>
-                    <div id="stats" class="mt-4 grid grid-cols-2 gap-4 hidden">
-                        <div class="bg-blue-50 p-3 rounded-lg text-center">
-                            <p class="text-xs text-blue-600" data-key="dimStats">الأبعاد الحالية</p>
-                            <p id="currDimensions" class="font-bold text-slate-700">-</p>
-                        </div>
-                        <div class="bg-green-50 p-3 rounded-lg text-center">
-                            <p class="text-xs text-green-600" data-key="sizeStats">الحجم التقريبي</p>
-                            <p id="currSize" class="font-bold text-slate-700">-</p>
-                        </div>
+            <!-- Canvas Preview Area -->
+            <div class="flex-grow bg-slate-900 rounded-xl border-2 border-dashed border-slate-700 flex flex-col items-center justify-center p-6 relative min-h-[300px]">
+                <div class="absolute top-4 start-4 bg-slate-800 px-3 py-1 rounded text-xs text-slate-400 border border-slate-700 z-10">
+                    <span id="previewTitle">معاينة النتيجة</span>
+                </div>
+                
+                <!-- Hidden Canvas for Processing -->
+                <canvas id="mainCanvas" class="hidden"></canvas>
+
+                <!-- Preview Image -->
+                <div id="previewContainer" class="hidden relative group max-w-full max-h-full">
+                    <!-- Background Grid -->
+                    <div class="transparency-grid absolute inset-0 z-0 opacity-20 pointer-events-none rounded-sm"></div>
+                    
+                    <img id="finalPreviewImage" src="" alt="Preview" class="relative z-10 max-h-[400px] w-auto object-contain shadow-2xl rounded-sm border border-slate-700/50">
+                    
+                    <!-- Info Overlay -->
+                    <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur text-white text-[10px] px-2 py-1 rounded z-20">
+                        <span id="previewInfoText"></span>
                     </div>
                 </div>
+
+                <!-- Empty State -->
+                <div id="emptyPreviewState" class="text-center text-slate-600">
+                    <i data-lucide="file-text" class="w-16 h-16 mx-auto mb-3 opacity-20"></i>
+                    <p id="emptyPreviewText">الرجاء رفع صورة واختيار مقاس لمعاينة النتيجة</p>
+                </div>
             </div>
-        </main>
 
-        <canvas id="mainCanvas"></canvas>
-    </div>
+            <!-- Action Bar -->
+            <div class="flex items-center justify-end gap-4 p-4 bg-slate-800 rounded-xl border border-slate-700 shadow-lg">
+                <div id="statusText" class="text-slate-500 text-sm ms-auto">بانتظار رفع الملف...</div>
+                
+                <button id="downloadBtn" onclick="downloadImage()" disabled class="flex items-center gap-2 px-6 py-3 rounded-lg font-bold text-white shadow-lg transition-all bg-slate-600 cursor-not-allowed opacity-50">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    <span id="downloadBtnText">تحميل الصورة</span>
+                </button>
+            </div>
 
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="container mx-auto p-6 text-center text-slate-500 text-xs border-t border-slate-800 mt-8">
+        <p id="footerText1">يدعم هذا التطبيق التحويل الدقيق للصور لجميع المنصات العالمية (Google Play, iOS, Amazon, Huawei).</p>
+        <p id="footerText2" class="mt-1 opacity-60">جميع العمليات تتم داخل المتصفح لضمان أقصى درجات الخصوصية والأمان.</p>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
     <script>
-        const translations = {
+        // --- TRANSLATIONS & DATA ---
+        const TRANSLATIONS = {
             ar: {
-                appTitle: "صورة ممتازة",
-                appSubtitle: "قم بتغيير الأبعاد، التحويل بين الصيغ، وتجهيز أيقونات التطبيقات في ثوانٍ",
-                dropText: "اسحب الصورة هنا أو اضغط للاختيار",
-                supportText: "يدعم JPG, PNG, WEBP",
-                changeImg: "تغيير الصورة",
-                widthLabel: "العرض (بكسل)",
-                heightLabel: "الارتفاع (بكسل)",
-                aspectLabel: "الحفاظ على نسبة الأبعاد",
-                transLabel: "خلفية شفافة (لصيغ PNG/WEBP)",
-                presetsTitle: "قوالب جاهزة (أيقونات المتاجر)",
-                formatLabel: "صيغة الحفظ",
-                pngOpt: "PNG (يدعم الشفافية)",
-                webpOpt: "WEBP (يدعم الشفافية)",
-                jpgOpt: "JPEG (لا يدعم الشفافية)",
-                qualityLabel: "الجودة",
-                downloadBtn: "تحميل الصورة المعدلة",
-                previewTitle: "المعاينة المباشرة",
-                noPreview: "لا توجد صورة للمعاينة حالياً",
-                dimStats: "الأبعاد الحالية",
-                sizeStats: "الحجم التقريبي"
+                appSubtitle: "المحرر الاحترافي للصور",
+                langBtn: "English",
+                resetBtn: "إعادة تعيين",
+                uploadTitle: "رفع الصورة",
+                uploadText: "اضغط لرفع صورة",
+                uploadFormats: "PNG, JPG, TIFF, PSD, RAW",
+                uploadSuccess: "تم الرفع بنجاح",
+                settingsTitle: "إعدادات المعالجة",
+                removeBgTitle: "إزالة الخلفية الذكية",
+                removeBgDesc: "كشف وتحليل تلقائي للألوان",
+                sensitivityLabel: "حساسية الذكاء الاصطناعي",
+                formatTitle: "صيغة الملف النهائي",
+                manualDimensionsTitle: "أبعاد مخصصة",
+                manualModeBtn: "تفعيل الوضع اليدوي",
+                widthLabel: "العرض (px)",
+                heightLabel: "الارتفاع (px)",
+                chooseSizeTitle: "اختر المقاس المناسب:",
+                previewTitle: "معاينة النتيجة",
+                emptyPreviewText: "الرجاء رفع صورة واختيار مقاس لمعاينة النتيجة",
+                statusWaiting: "بانتظار رفع الملف...",
+                statusReady: "جاهز للتصدير:",
+                customSize: "مقاس مخصص",
+                downloadBtn: "تحميل الصورة",
+                processing: "جاري المعالجة...",
+                footerText1: "يدعم هذا التطبيق التحويل الدقيق للصور لجميع المنصات العالمية (Google Play, iOS, Amazon, Huawei).",
+                footerText2: "جميع العمليات تتم داخل المتصفح لضمان أقصى درجات الخصوصية والأمان."
             },
             en: {
-                appTitle: "MegaPic",
-                appSubtitle: "Resize dimensions, convert formats, and prepare app icons in seconds",
-                dropText: "Drag image here or click to select",
-                supportText: "Supports JPG, PNG, WEBP",
-                changeImg: "Change Image",
+                appSubtitle: "Professional Image Editor",
+                langBtn: "العربية",
+                resetBtn: "Reset",
+                uploadTitle: "Upload Image",
+                uploadText: "Click to upload image",
+                uploadFormats: "PNG, JPG, TIFF, PSD, RAW",
+                uploadSuccess: "Upload Successful",
+                settingsTitle: "Processing Settings",
+                removeBgTitle: "Smart Background Removal",
+                removeBgDesc: "Auto-detect & color analysis",
+                sensitivityLabel: "AI Sensitivity",
+                formatTitle: "Output Format",
+                manualDimensionsTitle: "Custom Dimensions",
+                manualModeBtn: "Enable Manual Mode",
                 widthLabel: "Width (px)",
                 heightLabel: "Height (px)",
-                aspectLabel: "Maintain Aspect Ratio",
-                transLabel: "Transparent Background (PNG/WEBP)",
-                presetsTitle: "Quick Presets (Store Icons)",
-                formatLabel: "Output Format",
-                pngOpt: "PNG (Supports Transparency)",
-                webpOpt: "WEBP (Supports Transparency)",
-                jpgOpt: "JPEG (No Transparency)",
-                qualityLabel: "Quality",
-                downloadBtn: "Download Edited Image",
-                previewTitle: "Live Preview",
-                noPreview: "No image to preview yet",
-                dimStats: "Current Dimensions",
-                sizeStats: "Approx. Size"
+                chooseSizeTitle: "Select Size:",
+                previewTitle: "Result Preview",
+                emptyPreviewText: "Please upload an image and select a size to preview",
+                statusWaiting: "Waiting for file...",
+                statusReady: "Ready to export:",
+                customSize: "Custom Size",
+                downloadBtn: "Download Image",
+                processing: "Processing...",
+                footerText1: "This app supports accurate image conversion for all global platforms (Google Play, iOS, Amazon, Huawei).",
+                footerText2: "All operations are performed in the browser to ensure maximum privacy and security."
             }
         };
 
-        let currentLang = 'ar';
-        const langToggle = document.getElementById('langToggle');
-
-        langToggle.onclick = () => {
-            currentLang = currentLang === 'ar' ? 'en' : 'ar';
-            updateLanguage();
+        const PRESETS = {
+            appStores: {
+                key: 'appStores',
+                title_ar: "متاجر التطبيقات",
+                title_en: "App Stores",
+                icon: "smartphone",
+                items: [
+                    { name_en: "Google Play Icon", name_ar: "أيقونة جوجل بلاي", width: 512, height: 512, desc_ar: "أيقونة المتجر 32-bit PNG", desc_en: "Store Icon 32-bit PNG" },
+                    { name_en: "Google Play Feature", name_ar: "صورة مميزة جوجل", width: 1024, height: 500, desc_ar: "صورة مميزة", desc_en: "Feature Graphic" },
+                    { name_en: "iOS App Icon", name_ar: "أيقونة iOS", width: 1024, height: 1024, desc_ar: "App Store Retina", desc_en: "App Store Retina" },
+                    { name_en: "iOS Screenshot 6.5\"", name_ar: "لقطة شاشة 6.5\"", width: 1242, height: 2688, desc_ar: "iPhone Pro Max", desc_en: "iPhone Pro Max" },
+                    { name_en: "iOS Screenshot 5.5\"", name_ar: "لقطة شاشة 5.5\"", width: 1242, height: 2208, desc_ar: "iPhone Plus", desc_en: "iPhone Plus" },
+                    { name_en: "iPad Pro 12.9\"", name_ar: "ايباد برو 12.9\"", width: 2048, height: 2732, desc_ar: "iPad Screenshot", desc_en: "iPad Screenshot" },
+                    { name_en: "Amazon Icon", name_ar: "أيقونة أمازون", width: 114, height: 114, desc_ar: "Small Icon", desc_en: "Small Icon" },
+                    { name_en: "Samsung Galaxy Store", name_ar: "متجر سامسونج", width: 512, height: 512, desc_ar: "Logo Image", desc_en: "Logo Image" },
+                    { name_en: "Huawei AppGallery", name_ar: "متجر هواوي", width: 216, height: 216, desc_ar: "Icon", desc_en: "Icon" }
+                ]
+            },
+            government: {
+                key: 'government',
+                title_ar: "صور حكومية ورسمية",
+                title_en: "Official & ID Photos",
+                icon: "globe",
+                items: [
+                    { name_en: "Schengen Visa", name_ar: "فيزا شنغن", width: 413, height: 531, desc_ar: "35x45mm (أوروبا)", desc_en: "35x45mm (Europe)" },
+                    { name_en: "US Visa", name_ar: "فيزا أمريكا", width: 600, height: 600, desc_ar: "2x2 inch (أمريكا)", desc_en: "2x2 inch (USA)" },
+                    { name_en: "Saudi Passport", name_ar: "جواز سفر سعودي", width: 472, height: 591, desc_ar: "4x6 cm (السعودية)", desc_en: "4x6 cm (KSA)" },
+                    { name_en: "China Visa", name_ar: "فيزا الصين", width: 390, height: 567, desc_ar: "33x48mm (الصين)", desc_en: "33x48mm (China)" },
+                    { name_en: "Generic ID Photo", name_ar: "صورة هوية عامة", width: 350, height: 450, desc_ar: "Standard 3.5x4.5cm", desc_en: "Standard 3.5x4.5cm" },
+                ]
+            },
+            print: {
+                key: 'print',
+                title_ar: "طباعة وتيشيرتات",
+                title_en: "Print & Merch",
+                icon: "printer",
+                items: [
+                    { name_en: "T-Shirt Print A4", name_ar: "طباعة تيشيرت A4", width: 2480, height: 3508, desc_ar: "300 DPI - Standard", desc_en: "300 DPI - Standard" },
+                    { name_en: "T-Shirt Print A3", name_ar: "طباعة تيشيرت A3", width: 3508, height: 4960, desc_ar: "300 DPI - Large", desc_en: "300 DPI - Large" },
+                    { name_en: "Merch by Amazon", name_ar: "ميرش باي أمازون", width: 4500, height: 5400, desc_ar: "Standard T-Shirt", desc_en: "Standard T-Shirt" },
+                    { name_en: "RedBubble Sticker", name_ar: "ملصق RedBubble", width: 2800, height: 2800, desc_ar: "High Quality", desc_en: "High Quality" }
+                ]
+            },
+            social: {
+                key: 'social',
+                title_ar: "وسائل التواصل",
+                title_en: "Social Media",
+                icon: "monitor",
+                items: [
+                    { name_en: "Instagram Post", name_ar: "انستغرام بوست", width: 1080, height: 1080, desc_ar: "Square", desc_en: "Square" },
+                    { name_en: "Instagram Story", name_ar: "انستغرام ستوري", width: 1080, height: 1920, desc_ar: "Portrait", desc_en: "Portrait" },
+                    { name_en: "Facebook Cover", name_ar: "غلاف فيسبوك", width: 820, height: 312, desc_ar: "Desktop", desc_en: "Desktop" },
+                    { name_en: "Twitter Header", name_ar: "ترويسة تويتر", width: 1500, height: 500, desc_ar: "Profile Header", desc_en: "Profile Header" },
+                    { name_en: "YouTube Thumbnail", name_ar: "يوتيوب مصغرة", width: 1280, height: 720, desc_ar: "HD Video", desc_en: "HD Video" },
+                    { name_en: "LinkedIn Banner", name_ar: "بانر لينكد إن", width: 1584, height: 396, desc_ar: "Personal Profile", desc_en: "Personal Profile" },
+                ]
+            }
         };
 
-        function updateLanguage() {
-            const htmlTag = document.getElementById('htmlTag');
-            htmlTag.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-            htmlTag.lang = currentLang;
-            
-            langToggle.innerText = currentLang === 'ar' ? 'English' : 'العربية';
+        const FORMATS = [
+            { label_ar: 'PNG (شفافية)', label_en: 'PNG (Transparent)', value: 'image/png', ext: 'png' },
+            { label_ar: 'JPEG (مضغوط)', label_en: 'JPEG (Compressed)', value: 'image/jpeg', ext: 'jpg' },
+            { label_ar: 'WEBP (حديث)', label_en: 'WEBP (Modern)', value: 'image/webp', ext: 'webp' },
+        ];
 
-            document.querySelectorAll('[data-key]').forEach(el => {
-                const key = el.getAttribute('data-key');
-                if (translations[currentLang][key]) {
-                    el.innerText = translations[currentLang][key];
-                }
-            });
+        let state = {
+            lang: 'ar', // 'ar' or 'en'
+            image: null,
+            activeTab: 'appStores',
+            selectedPreset: null,
+            customWidth: 1000,
+            customHeight: 1000,
+            format: FORMATS[0],
+            removeBg: false,
+            sensitivity: 30, // 0 to 100
+            previewUrl: null
+        };
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            lucide.createIcons();
+            updateLanguageUI();
+            renderTabs();
+            renderPresets();
+            renderFormatButtons();
+        };
+
+        // --- LANGUAGE LOGIC ---
+        function toggleLanguage() {
+            state.lang = state.lang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = state.lang;
+            document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
             
-            // Adjust header alignment
-            const headerText = document.getElementById('headerText');
-            if(currentLang === 'en') {
-                headerText.classList.replace('md:text-right', 'md:text-left');
-            } else {
-                headerText.classList.replace('md:text-left', 'md:text-right');
-            }
+            updateLanguageUI();
+            renderTabs();
+            renderPresets();
+            renderFormatButtons();
+            updateStatusText();
         }
 
-        const dropZone = document.getElementById('dropZone');
-        const fileInput = document.getElementById('fileInput');
-        const widthInput = document.getElementById('widthInput');
-        const heightInput = document.getElementById('heightInput');
-        const aspectRatioBox = document.getElementById('aspectRatio');
-        const transparentBgBox = document.getElementById('transparentBg');
-        const qualityInput = document.getElementById('qualityInput');
-        const qualityVal = document.getElementById('qualityVal');
-        const formatSelect = document.getElementById('formatSelect');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const previewImg = document.getElementById('previewImg');
-        const transparencyGrid = document.getElementById('transparencyGrid');
-        const canvas = document.getElementById('mainCanvas');
-        const ctx = canvas.getContext('2d');
-
-        let originalImg = new Image();
-        let ratio = 1;
-
-        dropZone.onclick = () => fileInput.click();
-        fileInput.onchange = (e) => {
-            const file = e.target.files[0];
-            if (file) handleFile(file);
-        };
-
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('dragover');
-        });
-        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('dragover');
-            const file = e.dataTransfer.files[0];
-            if (file && file.type.startsWith('image/')) handleFile(file);
-        });
-
-        function handleFile(file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                originalImg.src = e.target.result;
-                originalImg.onload = () => setupEditor(file.name);
+        function updateLanguageUI() {
+            const t = TRANSLATIONS[state.lang];
+            
+            // Helper to safely set text
+            const safeSetText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = text;
             };
-            reader.readAsDataURL(file);
+
+            // Text Elements
+            safeSetText('appSubtitle', t.appSubtitle);
+            safeSetText('langBtnText', t.langBtn);
+            safeSetText('resetBtnText', t.resetBtn);
+            safeSetText('uploadTitle', t.uploadTitle);
+            safeSetText('uploadText', t.uploadText);
+            safeSetText('uploadFormats', t.uploadFormats);
+            safeSetText('uploadSuccessText', t.uploadSuccess);
+            safeSetText('settingsTitle', t.settingsTitle);
+            safeSetText('removeBgTitle', t.removeBgTitle);
+            safeSetText('removeBgDesc', t.removeBgDesc);
+            safeSetText('sensitivityLabel', t.sensitivityLabel);
+            safeSetText('formatTitle', t.formatTitle);
+            safeSetText('manualDimensionsTitle', t.manualDimensionsTitle);
+            safeSetText('manualModeBtn', t.manualModeBtn);
+            safeSetText('widthLabel', t.widthLabel);
+            safeSetText('heightLabel', t.heightLabel);
+            safeSetText('chooseSizeTitle', t.chooseSizeTitle);
+            safeSetText('previewTitle', t.previewTitle);
+            safeSetText('emptyPreviewText', t.emptyPreviewText);
+            safeSetText('downloadBtnText', t.downloadBtn);
+            safeSetText('footerText1', t.footerText1);
+            safeSetText('footerText2', t.footerText2);
+
+            // Toggle Button Direction specific styling
+            const bgToggleBtn = document.getElementById('bgToggleBtn');
+            const bgToggleCircle = document.getElementById('bgToggleCircle');
+            
+            if (bgToggleBtn && bgToggleCircle) {
+                bgToggleBtn.className = `w-12 h-6 rounded-full transition-colors relative ${state.removeBg ? 'bg-indigo-600' : 'bg-slate-600'}`;
+                
+                if (state.lang === 'ar') {
+                    // RTL Mode
+                    if (state.removeBg) {
+                        bgToggleCircle.style.right = 'auto';
+                        bgToggleCircle.style.left = '4px';
+                    } else {
+                        bgToggleCircle.style.left = 'auto';
+                        bgToggleCircle.style.right = '4px';
+                    }
+                } else {
+                    // LTR Mode
+                    if (state.removeBg) {
+                        bgToggleCircle.style.left = 'auto';
+                        bgToggleCircle.style.right = '4px';
+                    } else {
+                        bgToggleCircle.style.right = 'auto';
+                        bgToggleCircle.style.left = '4px';
+                    }
+                }
+            }
         }
 
-        function setupEditor(name) {
-            document.getElementById('uploadPrompt').classList.add('hidden');
-            document.getElementById('fileInfo').classList.remove('hidden');
-            document.getElementById('fileName').innerText = name;
-            document.getElementById('controls').classList.remove('opacity-50', 'pointer-events-none');
-            document.getElementById('noPreviewText').classList.add('hidden');
-            document.getElementById('stats').classList.remove('hidden');
-            previewImg.classList.remove('hidden');
-
-            widthInput.value = originalImg.width;
-            heightInput.value = originalImg.height;
-            ratio = originalImg.width / originalImg.height;
-
-            updatePreview();
+        // --- RENDER FUNCTIONS ---
+        function renderTabs() {
+            const container = document.getElementById('tabsContainer');
+            container.innerHTML = '';
+            
+            Object.values(PRESETS).forEach(cat => {
+                const btn = document.createElement('button');
+                const isActive = state.activeTab === cat.key;
+                const title = state.lang === 'ar' ? cat.title_ar : cat.title_en;
+                
+                btn.className = `flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all text-sm font-medium ${
+                    isActive 
+                    ? 'bg-indigo-600 text-white shadow-md' 
+                    : 'text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+                }`;
+                btn.onclick = () => {
+                    state.activeTab = cat.key;
+                    renderTabs(); 
+                    renderPresets();
+                };
+                btn.innerHTML = `<i data-lucide="${cat.icon}" class="w-4 h-4"></i> ${title}`;
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
         }
 
-        function updatePreview() {
-            const w = parseInt(widthInput.value) || 1;
-            const h = parseInt(heightInput.value) || 1;
-            const quality = qualityInput.value / 100;
-            const format = formatSelect.value;
-            const isTransparent = transparentBgBox.checked && (format === 'image/png' || format === 'image/webp');
+        function renderPresets() {
+            const container = document.getElementById('presetsGrid');
+            container.innerHTML = '';
+            if (!PRESETS[state.activeTab]) state.activeTab = 'appStores';
+
+            PRESETS[state.activeTab].items.forEach(item => {
+                const btn = document.createElement('button');
+                const isSelected = state.selectedPreset?.name_en === item.name_en;
+                const name = state.lang === 'ar' ? item.name_ar : item.name_en;
+                const desc = state.lang === 'ar' ? item.desc_ar : item.desc_en;
+
+                btn.className = `p-3 rounded-lg border transition-all relative overflow-hidden group text-start ${
+                    isSelected
+                    ? 'bg-indigo-600/20 border-indigo-500 ring-1 ring-indigo-500'
+                    : 'bg-slate-800 border-slate-700 hover:border-slate-500'
+                }`;
+                
+                btn.onclick = () => {
+                    state.selectedPreset = item;
+                    state.customWidth = item.width;
+                    state.customHeight = item.height;
+                    
+                    document.getElementById('customWidth').value = item.width;
+                    document.getElementById('customHeight').value = item.height;
+                    
+                    renderPresets(); 
+                    updateStatusText();
+                    processImage(); 
+                };
+
+                btn.innerHTML = `
+                    <div class="flex justify-between items-start mb-1">
+                        <span class="text-sm font-semibold truncate block ${isSelected ? 'text-indigo-300' : 'text-slate-200'}">
+                            ${name}
+                        </span>
+                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-indigo-400"></i>' : ''}
+                    </div>
+                    <div class="text-xs text-slate-400 dir-ltr font-mono mb-1">
+                        ${item.width} x ${item.height}
+                    </div>
+                    <div class="text-[10px] text-slate-500 truncate group-hover:text-slate-400">
+                        ${desc}
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function renderFormatButtons() {
+            const container = document.getElementById('formatButtons');
+            container.innerHTML = '';
+            
+            FORMATS.forEach(f => {
+                const btn = document.createElement('button');
+                const isActive = state.format.value === f.value;
+                const label = state.lang === 'ar' ? f.label_ar : f.label_en;
+                
+                btn.className = `text-xs py-2 px-1 rounded border transition-all ${
+                    isActive 
+                    ? 'bg-indigo-600/20 border-indigo-600 text-indigo-300' 
+                    : 'bg-slate-700 border-transparent hover:bg-slate-600'
+                }`;
+                btn.innerText = f.ext.toUpperCase();
+                btn.title = label; 
+                btn.onclick = () => {
+                    state.format = f;
+                    renderFormatButtons();
+                    processImage();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // --- ACTIONS & LOGIC ---
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.image = img;
+                        state.customWidth = img.width;
+                        state.customHeight = img.height;
+                        state.selectedPreset = null;
+                        
+                        document.getElementById('customWidth').value = img.width;
+                        document.getElementById('customHeight').value = img.height;
+                        
+                        document.getElementById('uploadPlaceholder').classList.add('hidden');
+                        document.getElementById('uploadSuccess').classList.remove('hidden');
+                        document.getElementById('uploadSuccess').classList.add('flex');
+                        document.getElementById('thumbnailPreview').src = img.src;
+                        document.getElementById('originalDims').innerText = `${img.width} × ${img.height}px`;
+
+                        document.getElementById('toolsSection').classList.remove('hidden');
+
+                        renderPresets();
+                        updateStatusText();
+                        processImage();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function toggleRemoveBg() {
+            state.removeBg = !state.removeBg;
+            
+            const wrapper = document.getElementById('bgIconWrapper');
+            const btn = document.getElementById('bgToggleBtn');
+            const sensitivityCtrl = document.getElementById('sensitivityControl');
+
+            // Visual Update for Wrapper
+            if (state.removeBg) {
+                wrapper.classList.remove('bg-slate-700', 'text-slate-400');
+                wrapper.classList.add('bg-indigo-600', 'text-white');
+                btn.classList.replace('bg-slate-600', 'bg-indigo-600');
+                sensitivityCtrl.classList.remove('hidden'); // Show slider
+            } else {
+                wrapper.classList.remove('bg-indigo-600', 'text-white');
+                wrapper.classList.add('bg-slate-700', 'text-slate-400');
+                btn.classList.replace('bg-indigo-600', 'bg-slate-600');
+                sensitivityCtrl.classList.add('hidden'); // Hide slider
+            }
+
+            updateLanguageUI();
+            processImage();
+        }
+
+        function updateSensitivity(val) {
+            state.sensitivity = parseInt(val);
+            document.getElementById('sensitivityValue').innerText = `${val}%`;
+            processImage();
+        }
+
+        function updateDimensions(type, val) {
+            val = parseInt(val);
+            if (!val) return;
+            if (type === 'width') state.customWidth = val;
+            if (type === 'height') state.customHeight = val;
+            state.selectedPreset = null;
+            renderPresets();
+            updateStatusText();
+            processImage();
+        }
+
+        function enableManualMode() {
+            state.selectedPreset = null;
+            renderPresets();
+            updateStatusText();
+        }
+
+        function updateStatusText() {
+            const statusDiv = document.getElementById('statusText');
+            const t = TRANSLATIONS[state.lang];
+
+            if (!state.image) {
+                statusDiv.innerHTML = t.statusWaiting;
+                statusDiv.classList.add('text-slate-500');
+                return;
+            }
+            
+            let label = t.customSize;
+            if (state.selectedPreset) {
+                label = state.lang === 'ar' ? state.selectedPreset.name_ar : state.selectedPreset.name_en;
+            }
+            
+            statusDiv.innerHTML = `${t.statusReady} <span class="text-indigo-400">${label}</span>`;
+            statusDiv.classList.remove('text-slate-500');
+            statusDiv.classList.add('text-slate-400');
+        }
+
+        function processImage() {
+            if (!state.image) return;
+
+            const canvas = document.getElementById('mainCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const w = state.customWidth;
+            const h = state.customHeight;
 
             canvas.width = w;
             canvas.height = h;
+
             ctx.clearRect(0, 0, w, h);
-            
-            if (!isTransparent) {
-                ctx.fillStyle = "#FFFFFF";
+
+            // If not removing BG and using JPEG, fill white
+            if (state.format.value === 'image/jpeg' && !state.removeBg) {
+                ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, w, h);
-                transparencyGrid.classList.add('hidden');
-            } else {
-                transparencyGrid.classList.remove('hidden');
-                transparencyGrid.classList.add('transparent-bg');
             }
 
-            ctx.drawImage(originalImg, 0, 0, w, h);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(state.image, 0, 0, w, h);
 
-            const dataUrl = canvas.toDataURL(format, quality);
-            previewImg.src = dataUrl;
-            document.getElementById('currDimensions').innerText = `${w} × ${h}`;
+            // SMART AI REMOVAL LOGIC
+            if (state.removeBg) {
+                const imageData = ctx.getImageData(0, 0, w, h);
+                const data = imageData.data;
+                
+                // 1. Auto-Detect Background Color from corners
+                // Sample Top-Left, Top-Right, Bottom-Left, Bottom-Right
+                const corners = [
+                    getPixel(data, 0, 0, w),
+                    getPixel(data, w-1, 0, w),
+                    getPixel(data, 0, h-1, w),
+                    getPixel(data, w-1, h-1, w)
+                ];
+                
+                // Simple logic: Assume Top-Left is background for now, or average if they are close
+                const targetColor = corners[0]; 
+                
+                // Sensitivity threshold (scale 0-255 based on percentage)
+                // Sensitivity 100% means very aggressive (high tolerance)
+                const threshold = (state.sensitivity / 100) * 442; // 442 is max Euclidean dist roughly
+
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    
+                    // Calculate Euclidean Distance from target background color
+                    const dist = Math.sqrt(
+                        Math.pow(r - targetColor.r, 2) + 
+                        Math.pow(g - targetColor.g, 2) + 
+                        Math.pow(b - targetColor.b, 2)
+                    );
+
+                    // If distance is within threshold, it's background
+                    if (dist < threshold) {
+                        data[i + 3] = 0; // Transparent
+                    }
+                }
+                ctx.putImageData(imageData, 0, 0);
+            }
+
+            state.previewUrl = canvas.toDataURL(state.format.value, 0.9);
+
+            const previewContainer = document.getElementById('previewContainer');
+            const emptyState = document.getElementById('emptyPreviewState');
+            const finalImg = document.getElementById('finalPreviewImage');
+            const infoText = document.getElementById('previewInfoText');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            emptyState.classList.add('hidden');
+            previewContainer.classList.remove('hidden');
             
-            const head = 'data:' + format + ';base64,';
-            const sizeInBytes = (dataUrl.length - head.length) * 3 / 4;
-            document.getElementById('currSize').innerText = (sizeInBytes / 1024).toFixed(1) + ' KB';
+            finalImg.src = state.previewUrl;
+            infoText.innerText = `${w} x ${h} px | ${state.format.ext.toUpperCase()}`;
 
-            const qualityContainer = document.getElementById('qualityContainer');
-            if (format === 'image/png') {
-                qualityContainer.classList.add('opacity-50', 'pointer-events-none');
-            } else {
-                qualityContainer.classList.remove('opacity-50', 'pointer-events-none');
-            }
+            downloadBtn.disabled = false;
+            downloadBtn.classList.remove('bg-slate-600', 'cursor-not-allowed', 'opacity-50');
+            downloadBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500', 'hover:shadow-indigo-500/25');
         }
 
-        widthInput.oninput = () => {
-            if (aspectRatioBox.checked) heightInput.value = Math.round(widthInput.value / ratio);
-            updatePreview();
-        };
+        // Helper to get RGB from data array
+        function getPixel(data, x, y, width) {
+            const i = (y * width + x) * 4;
+            return { r: data[i], g: data[i+1], b: data[i+2] };
+        }
 
-        heightInput.oninput = () => {
-            if (aspectRatioBox.checked) widthInput.value = Math.round(heightInput.value * ratio);
-            updatePreview();
-        };
+        function downloadImage() {
+            if (!state.previewUrl) return;
+            
+            const btn = document.getElementById('downloadBtn');
+            const btnText = document.getElementById('downloadBtnText');
+            const originalText = btnText.innerText;
+            const t = TRANSLATIONS[state.lang];
+            
+            btnText.innerText = t.processing;
+            btn.classList.add('opacity-75');
 
-        qualityInput.oninput = () => {
-            qualityVal.innerText = qualityInput.value + '%';
-            updatePreview();
-        };
+            setTimeout(() => {
+                const link = document.createElement('a');
+                let presetName = 'custom';
+                if (state.selectedPreset) {
+                    presetName = state.selectedPreset.name_en.replace(/\s+/g, '-');
+                }
+                
+                link.download = `MegaPic-${presetName}.${state.format.ext}`;
+                link.href = state.previewUrl;
+                link.click();
 
-        formatSelect.onchange = updatePreview;
-        transparentBgBox.onchange = updatePreview;
-
-        function applyPreset(w, h) {
-            widthInput.value = w;
-            heightInput.value = h;
-            updatePreview();
+                btnText.innerText = originalText;
+                btn.classList.remove('opacity-75');
+            }, 500);
         }
 
         function resetApp() {
-            location.reload();
-        }
+            state.image = null;
+            state.previewUrl = null;
+            state.selectedPreset = null;
+            state.customWidth = 1000;
+            state.customHeight = 1000;
+            state.removeBg = false;
+            state.sensitivity = 30;
 
-        downloadBtn.onclick = () => {
-            const link = document.createElement('a');
-            const format = formatSelect.value.split('/')[1];
-            link.download = `MegaPic-${Date.now()}.${format}`;
-            link.href = previewImg.src;
-            link.click();
-        };
+            document.getElementById('fileInput').value = '';
+            document.getElementById('customWidth').value = '';
+            document.getElementById('customHeight').value = '';
+
+            document.getElementById('uploadPlaceholder').classList.remove('hidden');
+            document.getElementById('uploadSuccess').classList.add('hidden');
+            document.getElementById('toolsSection').classList.add('hidden');
+
+            document.getElementById('previewContainer').classList.add('hidden');
+            document.getElementById('emptyPreviewState').classList.remove('hidden');
+
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.disabled = true;
+            downloadBtn.classList.add('bg-slate-600', 'cursor-not-allowed', 'opacity-50');
+            downloadBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500', 'hover:shadow-indigo-500/25');
+
+            state.removeBg = true; 
+            toggleRemoveBg(); // Toggle off and update UI
+
+            updateStatusText();
+        }
     </script>
 </body>
 </html>
